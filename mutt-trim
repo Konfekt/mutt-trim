@@ -135,6 +135,7 @@ LINE: foreach my $line (@mail) {
 
   # Treat non-quoted lines as is
   if ($inds == 0) {
+    $saw_blank_line = 0;
     push(@purged_mail, $line);
     next LINE;
   }
