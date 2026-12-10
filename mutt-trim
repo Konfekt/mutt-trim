@@ -6,6 +6,7 @@
 use strict;
 use warnings;
 use utf8;
+use Encode qw(decode encode FB_CROAK LEAVE_SRC);
 
 # keep nested quotes up to $ind_max-th level
 my $ind_max = 5;
@@ -87,8 +88,16 @@ my (@mail, @purged_mail);
 
 my $msg = shift;
 die "Usage: $0 MAIL" unless defined $msg && length $msg;
-open(my $MAIL, "+<:encoding(UTF-8)", $msg)  or die "$0: Can't open $msg: $!";
-push(@mail, $_) while <$MAIL>;
+open(my $MAIL, "+<:raw", $msg) or die "$0: Can't open $msg: $!";
+my $raw = do { local $/; <$MAIL> };
+# Decode as UTF-8, or else as Latin-1 (lossless), and write back in the same encoding.
+my $enc = 'UTF-8';
+my $text = eval { decode($enc, $raw, FB_CROAK | LEAVE_SRC) };
+unless (defined $text) {
+  $enc = 'ISO-8859-1';
+  $text = decode($enc, $raw);
+}
+@mail = split(/^/, $text);
 
 # Precompile regex patterns outside the loop
 my $quote_header_regex = qr/^>+\s*[-_=━]{3,}\s*(?:$word_regex(?:\s+$word_regex)*)?\s*[-_=━]{3,}$/;
@@ -205,5 +214,5 @@ LINE: foreach my $line (@mail) {
 # Overwrite original mail with purged mail
 truncate($MAIL, 0) or die "$0: truncate failed for $msg: $!";
 seek($MAIL, 0, 0) or die "$0: seek failed for $msg: $!";
-print {$MAIL} @purged_mail;
+print {$MAIL} encode($enc, join('', @purged_mail));
 close($MAIL) or die "$0: close failed for $msg: $!";
