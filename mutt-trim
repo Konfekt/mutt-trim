@@ -3,6 +3,8 @@
 # Remove any clutter from the quoted message.
 # Originally named autotrim and written by Michael Velten.
 
+use strict;
+use warnings;
 use utf8;
 
 # keep nested quotes up to $ind_max-th level
@@ -77,7 +79,6 @@ my $saw_greeting = 0;
 my $saw_greetout = 0;
 my $saw_blank_line = 0;
 my $prev_inds = 0;
-my $saw_own_sig = 0;
 my $inds_other_sig = 0;
 my $quote_header = 0;
 my $extra_pref = '';
@@ -92,7 +93,6 @@ push(@mail, $_) while <$MAIL>;
 # Precompile regex patterns outside the loop
 my $quote_header_regex = qr/^>+\s*[-_=━]{3,}\s*(?:$word_regex(?:\s+$word_regex)*)?\s*[-_=━]{3,}$/;
 my $outlook_header_kv_regex = qr/^>+\s*(?:[-*]\s*)?$word_regex(?:\s+$word_regex)*\s*:\s+/;
-my $signature_regex = qr/^--\s?$/;
 my $other_signature_regex = qr/^>+\s*--\s?$/;
 my $filler_line_regex = qr/^>+\s*[-_=+#*]+$/;
 my $blank_line_regex = qr/^>+\s*$/;
@@ -135,13 +135,6 @@ LINE: foreach my $line (@mail) {
 
   # Treat non-quoted lines as is
   if ($inds == 0) {
-    push(@purged_mail, $line);
-    next LINE;
-  }
-
-  # Keep all lines after my own signature unmodified
-  if ($line =~ $signature_regex || $saw_own_sig) {
-    $saw_own_sig = 1;
     push(@purged_mail, $line);
     next LINE;
   }
