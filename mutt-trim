@@ -16,7 +16,6 @@ my $gap = 0;
 # Precompile regex patterns
 my $name_regex     = qr/[[:alpha:]]+(?:[\'`-][[:alpha:]]+|[.])*/;
 my $fullname_regex = qr/\b(?:$name_regex[, ]?\s+)*$name_regex\b/;
-my $word_regex     = qr/[[:alpha:]]+(?:[\'`-][[:alpha:]]+)*/;
 
 my @greetings_regexes = map { qr/$_/ } (
   'Dear',
@@ -81,8 +80,6 @@ my $saw_greetout = 0;
 my $saw_blank_line = 0;
 my $prev_inds = 0;
 my $inds_other_sig = 0;
-my $quote_header = 0;
-my $extra_pref = '';
 
 my (@mail, @purged_mail);
 
@@ -100,8 +97,6 @@ unless (defined $text) {
 @mail = split(/^/, $text);
 
 # Precompile regex patterns outside the loop
-my $quote_header_regex = qr/^>+\s*[-_=━]{3,}\s*(?:$word_regex(?:\s+$word_regex)*)?\s*[-_=━]{3,}$/;
-my $outlook_header_kv_regex = qr/^>+\s*(?:[-*]\s*)?$word_regex(?:\s+$word_regex)*\s*:\s+/;
 my $other_signature_regex = qr/^>+\s*--\s?$/;
 my $filler_line_regex = qr/^>+\s*[-_=+#*]+$/;
 my $blank_line_regex = qr/^>+\s*$/;
@@ -118,20 +113,6 @@ LINE: foreach my $line (@mail) {
 
     # reduce multiple pre- and post-blanks to one post-blank
     $pref =~ s/^\s*(>+)\s*/$1 /;
-    $line = $pref . $suff . "\n";
-
-    # prepend additional '>' for each Outlook quote header
-    if ($line =~ $quote_header_regex) {
-      $quote_header = 1;
-      next LINE;
-    }
-    # first line after Outlook quote header that does not start with ...:
-    if ($quote_header == 1 && $line !~ $outlook_header_kv_regex) {
-      $extra_pref = '>' . $extra_pref;
-      $quote_header = 0;
-    }
-
-    $pref = $extra_pref . $pref;
     $line = $pref . $suff . "\n";
     $inds = $pref =~ tr/>//;
   }
